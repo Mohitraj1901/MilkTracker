@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Daily Milk Tracker</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com" rel="preconnect">
+    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome for Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* Simple animation for cards appearing */
+        @keyframes pop-in {
+            0% {
+                transform: scale(0.95);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .animate-pop-in {
+            animation: pop-in 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+
+<!-- Main Container -->
+<div class="min-h-screen p-4 md:p-8 flex flex-col items-center" id="app-container">
+
+    <!-- Setup Modal (Initially visible if no data is saved) -->
+    <div class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" id="setup-modal">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md space-y-6 animate-pop-in">
+            <div class="text-center">
+                <i class="fas fa-mug-hot text-5xl text-blue-500"></i>
+                <h2 class="text-3xl font-bold text-slate-800 mt-4">Welcome!</h2>
+                <p class="text-slate-500 mt-1">Let's set the price of milk to get started.</p>
+            </div>
+            <form class="space-y-4" id="setup-form">
+                <div>
+                    <label class="block text-sm font-medium text-slate-600" for="milk-price">Price per Liter (e.g.,
+                        55.50)</label>
+                    <input class="mt-1 w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                           id="milk-price" min="0.1" placeholder="Enter price" required
+                           step="0.01"
+                           type="number">
+                </div>
+                <button class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-transform active:scale-[0.98]"
+                        type="submit">
+                    Save & Start Tracking
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Dashboard (Initially hidden) -->
+    <main class="w-full max-w-4xl space-y-8 hidden" id="dashboard">
+        <header class="text-center">
+            <h1 class="text-4xl md:text-5xl font-bold text-blue-700">Daily Milk Tracker</h1>
+            <p class="text-slate-500 mt-2">Log today's milk delivery with one click!</p>
+        </header>
+
+        <!-- Daily Logging Section -->
+        <section class="bg-white p-6 rounded-2xl shadow-lg animate-pop-in">
+            <h2 class="text-2xl font-bold text-slate-800 mb-4 text-center">Today's Entry: <span class="text-blue-600"
+                                                                                                id="today-date"></span>
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <button class="log-btn bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 px-4 rounded-lg transition-transform active:scale-[0.98] flex flex-col items-center space-y-2"
+                        data-amount="1">
+                    <i class="fas fa-fill-drip text-3xl"></i>
+                    <span>Full Liter (1L)</span>
+                </button>
+                <button class="log-btn bg-sky-500 hover:bg-sky-600 text-white font-bold py-4 px-4 rounded-lg transition-transform active:scale-[0.98] flex flex-col items-center space-y-2"
+                        data-amount="0.5">
+                    <i class="fas fa-tint text-3xl"></i>
+                    <span>Half Liter (0.5L)</span>
+                </button>
+                <button class="log-btn bg-red-500 hover:bg-red-600 text-white font-bold py-4 px-4 rounded-lg transition-transform active:scale-[0.98] flex flex-col items-center space-y-2"
+                        data-amount="0">
+                    <i class="fas fa-times-circle text-3xl"></i>
+                    <span>No Milk Today</span>
+                </button>
+            </div>
+            <p class="text-center mt-4 text-emerald-600 font-semibold hidden" id="today-log-status"></p>
+        </section>
+
+        <!-- Monthly Summary Section -->
+        <section class="bg-white p-6 rounded-2xl shadow-lg animate-pop-in">
+            <h2 class="text-2xl font-bold text-slate-800 mb-4">Monthly Summary</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                <div class="bg-slate-100 p-4 rounded-lg">
+                    <p class="text-sm text-slate-500">Total Milk</p>
+                    <p class="text-3xl font-bold text-slate-800" id="total-milk">0 L</p>
+                </div>
+                <div class="bg-slate-100 p-4 rounded-lg">
+                    <p class="text-sm text-slate-500">Amount Owed</p>
+                    <p class="text-3xl font-bold text-emerald-600" id="total-cost">₹0.00</p>
+                </div>
+                <div class="bg-slate-100 p-4 rounded-lg">
+                    <p class="text-sm text-slate-500">Days Skipped</p>
+                    <p class="text-3xl font-bold text-red-500" id="days-skipped">0</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Calendar Section -->
+        <section class="bg-white p-6 rounded-2xl shadow-lg animate-pop-in">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-slate-800">Delivery Calendar</h2>
+                <div class="flex items-center gap-2 md:gap-4">
+                    <button aria-label="Previous month" class="p-2 rounded-full hover:bg-slate-200 transition-colors"
+                            id="prev-month-btn"><i class="fas fa-chevron-left"></i></button>
+                    <div class="text-lg font-bold text-blue-600 w-32 text-center" id="current-month-year"></div>
+                    <button aria-label="Next month" class="p-2 rounded-full hover:bg-slate-200 transition-colors"
+                            id="next-month-btn"><i class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center font-semibold text-slate-500 mb-2">
+                <div>Sun</div>
+                <div>Mon</div>
+                <div>Tue</div>
+                <div>Wed</div>
+                <div>Thu</div>
+                <div>Fri</div>
+                <div>Sat</div>
+            </div>
+            <div class="grid grid-cols-7 gap-1" id="calendar-grid">
+                <!-- Calendar days will be generated by JavaScript -->
+            </div>
+        </section>
+
+        <!-- Reset Button -->
+        <div class="text-center">
+            <button class="bg-slate-200 text-slate-700 font-bold py-2 px-4 rounded-lg hover:bg-red-500 hover:text-white transition-colors"
+                    id="reset-btn">
+                Change Milk Price
+            </button>
+        </div>
+    </main>
+</div>
+
+<script>
+	document.addEventListener('DOMContentLoaded', () => {
+		const ui = {
+			setupModal: document.getElementById('setup-modal'),
+			dashboard: document.getElementById('dashboard'),
+			setupForm: document.getElementById('setup-form'),
+			milkPriceInput: document.getElementById('milk-price'),
+			logButtons: document.querySelectorAll('.log-btn'),
+			todayDate: document.getElementById('today-date'),
+			todayLogStatus: document.getElementById('today-log-status'),
+			totalMilk: document.getElementById('total-milk'),
+			totalCost: document.getElementById('total-cost'),
+			daysSkipped: document.getElementById('days-skipped'),
+			currentMonthYear: document.getElementById('current-month-year'),
+			calendarGrid: document.getElementById('calendar-grid'),
+			resetBtn: document.getElementById('reset-btn'),
+			prevMonthBtn: document.getElementById('prev-month-btn'),
+			nextMonthBtn: document.getElementById('next-month-btn'),
+		};
+
+		let state = {
+			pricePerLiter: 0,
+			log: {} // e.g., { '2024-05-21': 1, '2024-05-22': 0.5 }
+		};
+
+		let displayedDate = new Date();
+
+		/**
+		 * FIX: New helper function to reliably get YYYY-MM-DD from a local date,
+		 * avoiding timezone issues caused by toISOString().
+		 */
+		function dateToKey(date) {
+			const year = date.getFullYear();
+			const month = String(date.getMonth() + 1).padStart(2, '0');
+			const day = String(date.getDate()).padStart(2, '0');
+			return `${year}-${month}-${day}`;
+		}
+
+		function saveState() {
+			localStorage.setItem('milkTrackerState', JSON.stringify(state));
+		}
+
+		function loadState() {
+			const savedState = localStorage.getItem('milkTrackerState');
+			if (savedState) {
+				state = JSON.parse(savedState);
+				return true;
+			}
+			return false;
+		}
+
+		function render() {
+			renderCalendar(displayedDate);
+			updateSummary(displayedDate);
+			updateTodayStatus();
+		}
+
+		function renderCalendar(date) {
+			ui.calendarGrid.innerHTML = '';
+			const month = date.getMonth();
+			const year = date.getFullYear();
+			const today = new Date();
+			const todayKey = dateToKey(today); // Use the new helper function
+
+			ui.currentMonthYear.textContent = date.toLocaleString('default', {month: 'long', year: 'numeric'});
+
+			const firstDayOfMonth = new Date(year, month, 1).getDay();
+			const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+			for (let i = 0; i < firstDayOfMonth; i++) {
+				ui.calendarGrid.appendChild(document.createElement('div'));
+			}
+
+			for (let day = 1; day <= daysInMonth; day++) {
+				const dayEl = document.createElement('div');
+				dayEl.className = 'p-2 border rounded-lg h-20 flex flex-col justify-start items-start';
+				const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+				const dayNumber = document.createElement('span');
+				dayNumber.textContent = day;
+				dayNumber.className = 'font-bold text-sm';
+				if (dateKey === todayKey) {
+					dayNumber.classList.add('bg-blue-600', 'text-white', 'rounded-full', 'w-6', 'h-6', 'flex', 'items-center', 'justify-center');
+				}
+				dayEl.appendChild(dayNumber);
+
+				const milkAmount = state.log[dateKey];
+				if (milkAmount !== undefined) {
+					const milkIcon = document.createElement('div');
+					milkIcon.className = 'text-center w-full mt-1';
+					if (milkAmount === 1) {
+						milkIcon.innerHTML = `<i class="fas fa-fill-drip text-blue-500 text-xl"></i>`;
+					} else if (milkAmount === 0.5) {
+						milkIcon.innerHTML = `<i class="fas fa-tint text-sky-500 text-xl"></i>`;
+					} else if (milkAmount === 0) {
+						milkIcon.innerHTML = `<i class="fas fa-times-circle text-red-500 text-xl"></i>`;
+					}
+					dayEl.appendChild(milkIcon);
+				}
+				ui.calendarGrid.appendChild(dayEl);
+			}
+		}
+
+		function updateSummary(date) {
+			const month = date.getMonth();
+			const year = date.getFullYear();
+			let monthlyMilk = 0;
+			let skippedDays = 0;
+
+			for (const dateKey in state.log) {
+				const logDate = new Date(dateKey);
+				// Adjust for timezone offset when creating date from key
+				logDate.setMinutes(logDate.getMinutes() + logDate.getTimezoneOffset());
+				if (logDate.getMonth() === month && logDate.getFullYear() === year) {
+					monthlyMilk += state.log[dateKey];
+					if (state.log[dateKey] === 0) {
+						skippedDays++;
+					}
+				}
+			}
+
+			ui.totalMilk.textContent = `${monthlyMilk.toFixed(1)} L`;
+			ui.totalCost.textContent = `₹${(monthlyMilk * state.pricePerLiter).toFixed(2)}`;
+			ui.daysSkipped.textContent = skippedDays;
+		}
+
+		function updateTodayStatus() {
+			const today = new Date();
+			const todayKey = dateToKey(today); // Use the new helper function
+			ui.todayDate.textContent = today.toLocaleDateString('default', {
+				weekday: 'long',
+				day: 'numeric',
+				month: 'long'
+			});
+			if (state.log[todayKey] !== undefined) {
+				const amount = state.log[todayKey];
+				ui.todayLogStatus.textContent = `Today's entry saved: ${amount > 0 ? `${amount}L` : 'No Milk'}. You can change it if needed.`;
+				ui.todayLogStatus.classList.remove('hidden');
+			} else {
+				ui.todayLogStatus.classList.add('hidden');
+			}
+		}
+
+		function handleLogClick(e) {
+			const today = new Date();
+			const todayKey = dateToKey(today); // Use the new helper function
+			const amount = parseFloat(e.currentTarget.dataset.amount);
+			state.log[todayKey] = amount;
+			saveState();
+			render();
+		}
+
+		function initializeApp() {
+			if (loadState() && state.pricePerLiter > 0) {
+				ui.setupModal.classList.add('hidden');
+				ui.dashboard.classList.remove('hidden');
+				render();
+			} else {
+				ui.setupModal.classList.remove('hidden');
+				ui.dashboard.classList.add('hidden');
+			}
+		}
+
+		// --- Event Listeners ---
+		ui.setupForm.addEventListener('submit', (e) => {
+			e.preventDefault();
+			state.pricePerLiter = parseFloat(ui.milkPriceInput.value);
+			saveState();
+			initializeApp();
+		});
+
+		ui.resetBtn.addEventListener('click', () => {
+			if (confirm('This will let you set a new milk price. Your existing log will be kept. Continue?')) {
+				state.pricePerLiter = 0;
+				saveState();
+				location.reload();
+			}
+		});
+
+		ui.logButtons.forEach(btn => btn.addEventListener('click', handleLogClick));
+
+		ui.prevMonthBtn.addEventListener('click', () => {
+			displayedDate.setMonth(displayedDate.getMonth() - 1);
+			render();
+		});
+
+		ui.nextMonthBtn.addEventListener('click', () => {
+			displayedDate.setMonth(displayedDate.getMonth() + 1);
+			render();
+		});
+
+		initializeApp();
+	});
+</script>
+</body>
+</html>
